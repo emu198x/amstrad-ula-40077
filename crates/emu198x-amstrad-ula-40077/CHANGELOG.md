@@ -9,13 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.3.1](https://github.com/emu198x/amstrad-ula-40077/compare/emu198x-amstrad-ula-40077-v0.3.0...emu198x-amstrad-ula-40077-v0.3.1) - 2026-11-30
 
-### Dependencies
-
-- *(deps)* bump emu198x-sinclair-zx-spectrum-ula from 0.2.1 to 0.3.0
-
 ### Fixed
 
-- match the Amstrad WAIT phase to hardware
+- Match the Amstrad WAIT phase to hardware.
+- Keep the ULA layout used by existing Amstrad v20 saves.
 
 ## [0.3.0](https://github.com/emu198x/amstrad-ula-40077/compare/emu198x-amstrad-ula-40077-v0.2.0...emu198x-amstrad-ula-40077-v0.3.0) - 2026-11-03
 
