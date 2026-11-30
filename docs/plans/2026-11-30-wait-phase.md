@@ -16,3 +16,7 @@ published +2A and +3 runs, including both edges of the window.
 On Emu198x main, the strict +2A differential scored 17 mismatches across
 375,023 Fuse comparisons, with zero NOP mismatches. The interrupt origin,
 delay table, and two machine-level refresh contention tests also passed.
+
+4. Keep the release on the UlaEngine version used by existing Amstrad
+   v20 snapshots. Verify the published emulator's v20 reader and writer
+   through the native save-state entry points with the candidate crate.
