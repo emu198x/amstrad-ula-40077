@@ -90,14 +90,27 @@ impl Ula for AmstradGateArray {
         framebuffer: &mut [u8],
     ) {
         let e = &mut self.engine;
-        let phase = (e.pixel as usize) & 0x0F;
+        let config = &ula_engine::CONFIG_PLUS2A;
+
+        // Sample WAIT one CPU T-state ahead of the fetch-relative phase.
+        // The first partial slot crosses the raster boundary and starts
+        // before the renderer enters the new line.
+        let mut wait_pixel = e.pixel + 2;
+        let mut wait_scan = e.scan;
+        if wait_pixel >= config.pixels_per_line {
+            wait_pixel -= config.pixels_per_line;
+            wait_scan = (wait_scan + 1) % config.lines_per_frame;
+        }
+        let phase = usize::from(wait_pixel & 0x0f);
+        // The CPU keeps receiving edges through an asserted WAIT, including
+        // refresh cycles where the Z80 itself ignores the signal.
+        self.wait = wait_scan < 192
+            && wait_pixel < config.fetch_end
+            && memory.is_contended(cpu_addr)
+            && cpu_mreq
+            && WAIT_PATTERN[phase];
 
         e.tick_rendering(memory, framebuffer, None);
-
-        // Amstrad's manual specifies WAIT, unlike the Ferranti clock hold.
-        // WAIT may be low while MREQ is a refresh request: the Z80 itself
-        // does not sample it there. Its clock must continue through refresh.
-        self.wait = e.video && memory.is_contended(cpu_addr) && cpu_mreq && WAIT_PATTERN[phase];
         e.cpu_clock = true;
 
         e.track_z80_clock(cpu_iorq, cpu_mreq, cpu_iorq && (cpu_addr & 1) == 0);
@@ -315,17 +328,40 @@ mod tests {
         let mut fb = framebuffer();
         let mut stalls = 0;
         for _ in 0..FRAME_TICKS {
-            let phase = (g.engine.pixel as usize) & 0x0F;
+            let pixel = g.engine.pixel;
             let scan = g.engine.scan;
             Ula::tick(&mut g, &CONTENDED, 0x4000, true, false, false, &mut fb);
             assert!(g.cpu_clock_active(), "WAIT must not suppress the clock");
             if g.wait_active() {
                 stalls += 1;
-                assert!(scan < 192, "stall outside the display lines at {scan}");
-                assert!(WAIT_PATTERN[phase], "stall at phase {phase}");
+                let at_line_wrap = pixel >= 454 && (scan < 191 || scan == 310);
+                assert!(
+                    at_line_wrap || (scan < 192 && pixel < 256),
+                    "stall outside the contention window at {scan}:{pixel}",
+                );
             }
         }
         assert!(stalls > 0);
+    }
+
+    #[test]
+    fn wait_window_brackets_the_first_and_last_ram_slots() {
+        let mut g = AmstradGateArray::new();
+        g.engine.scan = 310;
+        g.engine.pixel = 453;
+        let mut fb = framebuffer();
+        let mut wait_ticks = Vec::new();
+        for tick in 0..264 {
+            Ula::tick(&mut g, &CONTENDED, 0x4000, true, false, false, &mut fb);
+            if g.wait_active() {
+                wait_ticks.push(tick);
+            }
+        }
+        assert!(wait_ticks.starts_with(&[1, 2, 5, 6]), "{wait_ticks:?}");
+        assert!(
+            wait_ticks.ends_with(&[255, 256, 257, 258]),
+            "{wait_ticks:?}"
+        );
     }
 
     #[test]
@@ -336,8 +372,7 @@ mod tests {
         for arrival in 0..8 {
             let mut g = AmstradGateArray::new();
             g.engine.scan = 64;
-            g.engine.pixel = 17 + 2 * arrival;
-            g.engine.video = true;
+            g.engine.pixel = 15 + 2 * arrival;
             let mut fb = framebuffer();
             let mut waits = 0;
             loop {
@@ -359,8 +394,7 @@ mod tests {
     fn refresh_can_assert_wait_without_stopping_the_clock() {
         let mut g = AmstradGateArray::new();
         g.engine.scan = 64;
-        g.engine.pixel = 17;
-        g.engine.video = true;
+        g.engine.pixel = 15;
         let mut fb = framebuffer();
         let before = g.engine.z80_clock_high;
         Ula::tick(&mut g, &CONTENDED, 0, true, false, true, &mut fb);
