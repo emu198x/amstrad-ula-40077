@@ -21,8 +21,9 @@ The prior clock-gating model also stopped M1 refresh in all-RAM mode.
    shared Z80 WAIT edges, v20 rejection of Amstrad v19, native mid-WAIT restore,
    original firmware Cybernoid boot and all 103 retained catalogue entries.
 
-References are provenance paths in the private primary library:
-`reference/by-system/sinclair-zx-spectrum/zx-spectrum-plus-3-manual-amstrad.*`,
-`zx-spectrum-plus3-service-manual.*`, `ula-timing-expanded.md`; Zilog UM0080
-figures 5-7 and 9 in `reference/by-topic/cpu-z80/`. Vendored SpecIde
+References are published sources: the Amstrad ZX Spectrum +3 Manual
+(Amstrad), the ZX Spectrum +3 Service Manual (Amstrad Consumer Electronics
+plc), and Chris Smith, *The ZX Spectrum ULA: How to design a microcomputer*
+(ZX Design and Media), chapters 11 and 18; Zilog Z80 CPU User Manual
+(UM008011-0816) figures 5-7 and 9. Vendored SpecIde
 `ULA::generateVideoDataGa`/`delayGa` supplies independent signal-level precedent.
