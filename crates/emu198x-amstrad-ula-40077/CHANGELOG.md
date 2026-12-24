@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.4](https://github.com/emu198x/amstrad-ula-40077/compare/emu198x-amstrad-ula-40077-v0.3.3...emu198x-amstrad-ula-40077-v0.3.4) - 2026-12-24
+
+### Fixed
+
+- work out /WAIT from Amstrad's manual instead of a table
+
 ## [0.3.3](https://github.com/emu198x/amstrad-ula-40077/compare/emu198x-amstrad-ula-40077-v0.3.2...emu198x-amstrad-ula-40077-v0.3.3) - 2026-12-24
 
 ### Fixed
