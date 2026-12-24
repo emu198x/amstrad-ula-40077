@@ -15,8 +15,11 @@ use emu198x_bus_sinclair_zx_spectrum::Ula;
 use emu198x_bus_sinclair_zx_spectrum::timing::{self, FrameTiming};
 use emu198x_sinclair_zx_spectrum_ula::{self as ula_engine, UlaEngine};
 
-// WAIT is released for one T-state in every eight. This differs from the
-// shared engine's Ferranti clock-hold mask; see the Amstrad WAIT plan.
+// WAIT is released for one T-state in every eight, as the *ZX Spectrum +3
+// Manual* p. 273 says. Its place in the eight comes from real machines:
+// Patrik Rak's Timing Test v0.3, run on a +2A and a +3
+// (https://github.com/redcode/ZXSpectrum/wiki/Timing-Test). See
+// docs/plans/2026-11-30-wait-phase.md.
 const WAIT_PATTERN: [bool; 16] = [
     true, true, false, false, true, true, true, true, true, true, true, true, true, true, true,
     true,
@@ -148,8 +151,7 @@ impl Ula for AmstradGateArray {
     /// diagram, issue 3, 26/1/87). The EAR pin is fed by TR4, a
     /// common-emitter stage whose base R66 (10K) pulls up to +5V, so at
     /// rest TR4 conducts and holds the pin low. The writes to bits 3 and 4
-    /// that set the idle level on a 48K never reach it. FUSE reads `$BF`
-    /// on these machines for the same reason.
+    /// that set the idle level on a 48K never reach it.
     fn read_fe(&self, port: u16, keyboard: &[u8; 8]) -> u8 {
         self.engine.read_fe(port, keyboard) & !0x40
     }
