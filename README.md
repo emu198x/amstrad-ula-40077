@@ -79,13 +79,12 @@ Each row is a group of tests in
 [`src/lib.rs`](https://github.com/emu198x/amstrad-ula-40077/blob/main/crates/emu198x-amstrad-ula-40077/src/lib.rs)
 or in
 [`tests/`](https://github.com/emu198x/amstrad-ula-40077/tree/main/crates/emu198x-amstrad-ula-40077/tests).
-FUSE and SpecIde are implementations, not measurements of hardware.
 
 | Area | Checked against |
 |---|---|
-| Contention across a whole frame | FUSE 1.7.0 `spectrum.c` (`contention_pattern_76543210` and `contend_delay_common`) and libspectrum 1.6.0 `timings_frame_amstrad_asic`, in `tests/fuse_differential.rs`. The test file cites the *Amstrad +3 manual* p. 273 for `/WAIT` |
+| Contention across a whole frame | The *ZX Spectrum +3 Manual* p. 273: one access in every eight T-states, during 128 of 228 T-states, on 192 of 311 lines. In `tests/contention.rs` |
 | `/WAIT` window and the eight falling-edge arrivals | The *Amstrad +3 manual* p. 273, which the test comments cite for one RAM slot in eight T-states |
-| Port `$FE` bit 6 | The +2A/+3 circuit diagram, issue 3, 26/1/87, and FUSE, which reads `$BF`; both named in a source comment |
+| Port `$FE` bit 6 | The +2A/+3 circuit diagram, issue 3, 26/1/87, named in a source comment |
 | Frame constants, interrupt pulse, I/O and refresh controls, keyboard rows | The values the tests state. No source is named |
 | Save and restore | The unit tests only |
 
@@ -110,13 +109,8 @@ No accuracy bugs are open against this chip.
 
 These are places where I don't know that the crate is right.
 
-- **Timing inside a half-cycle.** I compared the one-in-eight slot phase with
-  SpecIde's gate-array implementation. Propagation within a half-cycle is not
-  qualified.
-- **Agreement with FUSE.** A plan note records that on a given Emu198x build
-  the strict +2A differential scored 17 mismatches in 375,023 FUSE
-  comparisons, none of them on `NOP`. I don't know whether that is still the
-  count.
+- **Timing inside a half-cycle.** I have no source for how signals settle within
+  a half-cycle.
 - **Snow.** The crate does not model the Ferranti snow effect, and the source
   says only that the 40077/40078 is "not (yet)" modelled as showing it. It is
   not established whether this chip shows a refresh or fetch artefact at all.
