@@ -15,15 +15,15 @@ use emu198x_bus_sinclair_zx_spectrum::Ula;
 use emu198x_bus_sinclair_zx_spectrum::timing::{self, FrameTiming};
 use emu198x_sinclair_zx_spectrum_ula::{self as ula_engine, UlaEngine};
 
-// WAIT is released for one T-state in every eight, as the *ZX Spectrum +3
-// Manual* p. 273 says. Its place in the eight comes from real machines:
-// Patrik Rak's Timing Test v0.3, run on a +2A and a +3
-// (https://github.com/redcode/ZXSpectrum/wiki/Timing-Test). See
-// docs/plans/2026-11-30-wait-phase.md.
-const WAIT_PATTERN: [bool; 16] = [
-    true, true, false, false, true, true, true, true, true, true, true, true, true, true, true,
-    true,
-];
+/// The CPU gets one access to contended RAM in this many pixels: eight T-states
+/// (*ZX Spectrum +3 Manual* p. 273).
+const SLOT_PERIOD: u16 = 16;
+
+/// Pixels in the free T-state at the start of each period.
+const SLOT_PIXELS: u16 = 2;
+
+/// `/WAIT` first goes active this many pixels before a display line starts.
+const WAIT_LEAD: u16 = 2;
 
 /// Amstrad 40077 gate array.
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
@@ -106,23 +106,30 @@ impl Ula for AmstradGateArray {
         let e = &mut self.engine;
         let config = &ula_engine::CONFIG_PLUS2A;
 
-        // Sample WAIT one CPU T-state ahead of the fetch-relative phase.
-        // The first partial slot crosses the raster boundary and starts
-        // before the renderer enters the new line.
-        let mut wait_pixel = e.pixel + 2;
-        let mut wait_scan = e.scan;
-        if wait_pixel >= config.pixels_per_line {
-            wait_pixel -= config.pixels_per_line;
-            wait_scan = (wait_scan + 1) % config.lines_per_frame;
-        }
-        let phase = usize::from(wait_pixel & 0x0f);
-        // The CPU keeps receiving edges through an asserted WAIT, including
-        // refresh cycles where the Z80 itself ignores the signal.
-        self.wait = wait_scan < 192
-            && wait_pixel < config.fetch_end
-            && memory.is_contended(cpu_addr)
-            && cpu_mreq
-            && WAIT_PATTERN[phase];
+        // /WAIT is active with /MREQ and a contended address, except in one
+        // T-state of every eight (+3 manual p. 273). Ports never wait.
+        //
+        // The place of that free T-state comes from Rak's Timing Test on a +2A and
+        // a +3. The test counts from the interrupt, at line 248 here, so line 0
+        // starts at (311 - 248) x 228 = 14364. An access that starts T1 at pixel p
+        // has T2's falling edge, where the Z80 samples /WAIT, at pixel p + 3.
+        //
+        //   NOP at | T1 at pixel | sampled at pixel | waits
+        //   14362  |     -4      |        -1        |   1    first wait
+        //   14363  |     -2      |         1        |   0    free
+        //   14364  |      0      |         3        |   7    longest wait
+        //   14490  |    252      |       255        |   1    last wait
+        //   14491  |    254      |       257        |   0    free
+        //
+        // So pixels 0 and 1 of every 16 are free, and the waits run from two
+        // pixels before the line to pixel 255.
+        let to_next_line = config.pixels_per_line - e.pixel;
+        let next_scan = (e.scan + 1) % config.lines_per_frame;
+        let before_line = to_next_line <= WAIT_LEAD && next_scan < ula_engine::CONTENDED_LINES;
+        let in_line =
+            e.scan < ula_engine::CONTENDED_LINES && e.pixel < ula_engine::CONTENDED_PIXELS_PER_LINE;
+        let ram_is_busy = before_line || (in_line && e.pixel % SLOT_PERIOD >= SLOT_PIXELS);
+        self.wait = cpu_mreq && ram_is_busy && memory.is_contended(cpu_addr);
 
         e.tick_rendering(memory, framebuffer, None);
         e.cpu_clock = true;
