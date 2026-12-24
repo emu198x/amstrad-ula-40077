@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2](https://github.com/emu198x/amstrad-ula-40077/compare/emu198x-amstrad-ula-40077-v0.3.1...emu198x-amstrad-ula-40077-v0.3.2) - 2026-12-24
+
+### Dependencies
+
+- *(deps)* bump emu198x-sinclair-zx-spectrum-ula from 0.2.1 to 0.3.0
+
+### Fixed
+
+- move the Amstrad 40077 to the current ULA engine and keep old saves
+
 ## [0.3.1](https://github.com/emu198x/amstrad-ula-40077/compare/emu198x-amstrad-ula-40077-v0.3.0...emu198x-amstrad-ula-40077-v0.3.1) - 2026-11-30
 
 ### Fixed
