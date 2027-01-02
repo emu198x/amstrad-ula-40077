@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.8](https://github.com/emu198x/amstrad-ula-40077/compare/emu198x-amstrad-ula-40077-v0.3.7...emu198x-amstrad-ula-40077-v0.3.8) - 2027-01-02
+
+### Added
+
+- *(amstrad-ula-40077)* host a ULAplus
+
 ## [0.3.7](https://github.com/emu198x/amstrad-ula-40077/compare/emu198x-amstrad-ula-40077-v0.3.6...emu198x-amstrad-ula-40077-v0.3.7) - 2026-12-30
 
 ### Added
