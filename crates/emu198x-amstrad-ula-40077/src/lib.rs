@@ -13,7 +13,7 @@
 use emu198x_bus_sinclair_zx_spectrum::MemoryBus;
 use emu198x_bus_sinclair_zx_spectrum::Ula;
 use emu198x_bus_sinclair_zx_spectrum::timing::{self, FrameTiming};
-use emu198x_sinclair_zx_spectrum_ula::{self as ula_engine, FreeRun, UlaEngine};
+use emu198x_sinclair_zx_spectrum_ula::{self as ula_engine, FreeRun, UlaEngine, UlaPlus};
 
 /// The CPU gets one access to contended RAM in this many pixels: eight T-states
 /// (*ZX Spectrum +3 Manual* p. 273).
@@ -70,6 +70,25 @@ impl AmstradGateArray {
     #[must_use]
     pub fn border_color(&self) -> u8 {
         self.engine.border
+    }
+
+    /// Fits a ULAplus to the machine, or takes it out with `None`. The machine
+    /// saves one apart from the rest of the chip; see
+    /// [`UlaEngine::set_ulaplus`]. Its ports never hold the CPU, as no port
+    /// does here.
+    pub fn set_ulaplus(&mut self, ulaplus: Option<UlaPlus>) {
+        self.engine.set_ulaplus(ulaplus);
+    }
+
+    /// The ULAplus, if one is fitted.
+    #[must_use]
+    pub fn ulaplus(&self) -> Option<&UlaPlus> {
+        self.engine.ulaplus()
+    }
+
+    /// The ULAplus, to write to. Call [`Self::settle`] first.
+    pub fn ulaplus_mut(&mut self) -> Option<&mut UlaPlus> {
+        self.engine.ulaplus_mut()
     }
 
     /// Reinstall the +2A/+3 timing config after a snapshot restore.
@@ -555,6 +574,19 @@ mod tests {
         // An even port in the contended range with IORQ asserted: the
         // Sinclair ULAs would stall here, the gate array does not.
         assert_eq!(waits_over_a_frame(&CONTENDED, 0x40FE, false, true), 0);
+    }
+
+    #[test]
+    fn a_fitted_ulaplus_leaves_every_frame_as_long() {
+        for port in [0xBF3B, 0xFF3B] {
+            let mut g = AmstradGateArray::new();
+            let mut fb = framebuffer();
+            g.set_ulaplus(Some(UlaPlus::new(&fb)));
+            for _ in 0..FRAME_TICKS {
+                Ula::tick(&mut g, &CONTENDED, port, false, true, false, &mut fb);
+                assert!(g.cpu_clock_active() && !g.wait_active());
+            }
+        }
     }
 
     #[test]
